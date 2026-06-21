@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>ABM · Ads (LinkedIn Activation) — Preview</title>
+<style>
+  :root{
+    --blue:#2A6EFF; --blue2:#5F91FF; --blueBg:#E6EFFF; --blueBorder:#BACFFF;
+    --green:#1E9D72; --greenBg:#E5F7F0;
+    --red:#E2484A; --redBg:#FFE9E9; --redBorder:#F3B4B4;
+    --amber:#9A6B12; --amberBg:#FCF3E2; --amberBorder:#E0A93B;
+    --ink:#20242C; --grey:#6E7B8C; --grey2:#98A2B3;
+    --line:#DEE6EC; --line2:#EFF1F5; --bg:#FAFBFC; --navbg:#1f2a44;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:#fff;}
+  .app{display:flex;min-height:100vh;}
+  /* sidebar */
+  .nav{width:74px;flex:none;background:var(--navbg);display:flex;flex-direction:column;align-items:center;padding:14px 0;}
+  .navLogo{width:34px;height:34px;border-radius:8px;background:linear-gradient(135deg,#5F91FF,#2A6EFF);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;margin-bottom:18px;}
+  .navItem{width:100%;padding:11px 0;display:flex;flex-direction:column;align-items:center;gap:5px;color:#aeb8cc;font-size:10px;cursor:pointer;border-left:3px solid transparent;}
+  .navItem:hover{color:#fff;}
+  .navItem.active{color:#fff;border-left-color:var(--blue2);background:rgba(95,145,255,.12);}
+  .navItem svg{width:20px;height:20px;}
+  /* content */
+  .content{flex:1;min-width:0;background:#fff;}
+  .pad{padding:24px 28px;}
+  .crumb{font-size:13px;color:var(--grey);margin-bottom:12px;}
+  .crumbLink{color:var(--blue);cursor:pointer;}
+  h1{font-size:18px;margin:0;font-weight:600;}
+  .sub{color:var(--grey);font-size:13px;line-height:1.5;margin:4px 0 0;}
+  .rowBetween{display:flex;align-items:center;justify-content:space-between;}
+  /* buttons */
+  .btn{font-size:13px;padding:8px 14px;border-radius:7px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer;}
+  .btn:hover{border-color:var(--blueBorder);}
+  .btn.primary{background:var(--blue);border-color:var(--blue);color:#fff;}
+  .btn.primary:hover{background:#1c5af0;}
+  .btn.ghost{border-color:var(--blueBorder);color:var(--blue);}
+  .btn.sm{font-size:12px;padding:6px 11px;}
+  /* platform cards */
+  .cardGrid{display:flex;flex-wrap:wrap;gap:16px;margin-top:20px;}
+  .pcard{width:230px;border:1px solid var(--line);border-radius:10px;padding:16px;background:#fff;}
+  .pcard.live{border:2px solid var(--blue);cursor:pointer;}
+  .pcard.soon{background:var(--bg);opacity:.9;}
+  .pcard:hover.live{box-shadow:0 2px 12px rgba(42,110,255,.12);}
+  .pill{font-size:11px;font-weight:500;padding:3px 9px;border-radius:6px;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;}
+  .pill.active{background:var(--greenBg);color:var(--green);}
+  .pill.soon{background:var(--line2);color:var(--grey);}
+  .pill.pending{background:var(--blueBg);color:var(--blue);}
+  .pill.error{background:var(--redBg);color:var(--red);}
+  .pill.stopped{background:var(--line2);color:var(--grey);}
+  .pill.scheduled{background:#EEF3FF;color:#3A5FC8;}
+  .pill.inactive{background:var(--line2);color:var(--grey2);}
+  .pill.paused{background:var(--amberBg);color:var(--amber);}
+  .pcardTitle{font-size:15px;font-weight:500;margin:0 0 4px;}
+  .pcardDesc{font-size:12px;color:var(--grey);line-height:1.5;margin:0;}
+  .pcardLink{color:var(--blue);font-size:13px;font-weight:500;margin-top:14px;}
+  /* kpi */
+  .kpi{display:flex;gap:12px;margin:18px 0;}
+  .kpiTile{flex:1;background:var(--bg);border-radius:8px;padding:12px 14px;}
+  .kpiLabel{font-size:12px;color:var(--grey);margin-bottom:4px;}
+  .kpiVal{font-size:22px;font-weight:600;}
+  .kpiVal.attn{color:var(--red);}
+  /* audience rows */
+  .arow{display:flex;align-items:center;gap:14px;border:1px solid var(--line);border-radius:10px;padding:13px 16px;margin-bottom:10px;cursor:pointer;background:#fff;}
+  .arow:hover{border-color:var(--blueBorder);}
+  .arow.err{border-color:var(--redBorder);}
+  .arowMain{flex:1;min-width:0;}
+  .arowTitle{font-size:14px;font-weight:500;margin-bottom:3px;}
+  .arowSub{font-size:12px;color:var(--grey);}
+  .arowMatch{font-size:12px;color:var(--grey);min-width:130px;text-align:right;}
+  .chev{opacity:.5;}
+  .foot{font-size:11px;color:var(--grey2);line-height:1.5;display:flex;align-items:flex-start;gap:6px;margin-top:16px;}
+  .liIcon{width:20px;height:20px;flex:none;}
+  /* modal */
+  .overlay{position:fixed;inset:0;background:rgba(20,24,34,.45);display:none;align-items:flex-start;justify-content:center;z-index:50;padding-top:48px;}
+  .overlay.show{display:flex;}
+  .modal{width:470px;max-width:94vw;background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 12px 48px rgba(0,0,0,.25);}
+  .modalHead{padding:15px 20px;border-bottom:1px solid var(--line);font-size:15px;font-weight:600;display:flex;align-items:center;gap:8px;}
+  .modalBody{padding:18px 20px;overflow-y:auto;max-height:calc(100vh - 260px);}
+  .modalFoot{padding:14px 20px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:9px;flex:none;}
+  .x{margin-left:auto;cursor:pointer;color:var(--grey2);font-size:20px;line-height:1;}
+  .checkCards{display:flex;gap:10px;margin-bottom:14px;}
+  .ccard{flex:1;border:1px solid var(--line);border-radius:8px;padding:10px 12px;}
+  .ccard.hl{border-color:var(--blue);background:var(--blueBg);}
+  .ccard.warn{border-color:var(--amberBorder);background:var(--amberBg);}
+  .ccLabel{font-size:12px;color:var(--grey);}
+  .ccVal{font-size:20px;font-weight:600;}
+  .gate{display:flex;align-items:flex-start;gap:9px;font-size:12px;padding:8px 11px;border-radius:8px;margin-bottom:8px;line-height:1.5;}
+  .gate.ok{background:var(--greenBg);color:#1E7A57;}
+  .gate.warn{background:var(--amberBg);color:var(--amber);}
+  .gate.err{background:var(--redBg);color:#B23436;}
+  .qual{margin-top:14px;padding-top:12px;border-top:1px solid var(--line);}
+  .qrow{display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;}
+  .banner{background:var(--blueBg);color:#1F4FB0;padding:12px 14px;border-radius:8px;font-size:12px;line-height:1.5;margin-bottom:14px;}
+  .iframe{border:1px dashed #C4CDDA;border-radius:8px;background:var(--bg);}
+  .iframeBar{padding:7px 12px;border-bottom:1px solid var(--line);font-size:11px;color:var(--grey2);}
+  .field{border:1px solid var(--line);border-radius:8px;padding:9px 11px;font-size:12px;background:#fff;}
+  .selectField{display:flex;align-items:center;justify-content:space-between;cursor:pointer;}
+  .seg{height:1px;background:var(--line);margin:0;}
+  /* segment tab demo */
+  .tabbar{display:flex;gap:2px;border-bottom:1px solid var(--line);padding:0 4px;margin-bottom:18px;flex-wrap:wrap;}
+  .tab{padding:11px 14px;font-size:13px;color:var(--grey);cursor:pointer;border-bottom:2px solid transparent;}
+  .tab.active{color:var(--blue);border-bottom-color:var(--blue);font-weight:500;}
+  .panel{border:1px solid var(--line);border-radius:10px;overflow:hidden;max-width:680px;}
+  .panelHead{padding:13px 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px;font-size:14px;font-weight:500;}
+  .panelEmpty{padding:30px 18px;text-align:center;}
+  .sarow{display:flex;align-items:center;gap:11px;padding:11px 16px;border-bottom:1px solid var(--line2);}
+  .sarow:last-child{border-bottom:none;}
+  .toggleNote{font-size:11px;color:var(--grey2);margin:14px 0 0;display:flex;align-items:flex-start;gap:6px;line-height:1.5;}
+  .switcher{display:flex;gap:8px;margin-bottom:14px;}
+  .switcher .btn.active{background:var(--blueBg);border-color:var(--blueBorder);color:var(--blue);}
+  .hidden{display:none;}
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- SIDEBAR -->
+  <div class="nav">
+    <div class="navLogo">A</div>
+    <div class="navItem" data-route="accounts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>Accounts</div>
+    <div class="navItem" data-route="segments"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 6h18M6 12h12M9 18h6"/></svg>Segments</div>
+    <div class="navItem" data-route="contacts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>Contacts</div>
+    <div class="navItem" data-route="engagement"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 12h4l3 8 4-16 3 8h4"/></svg>Engagement</div>
+    <div class="navItem active" data-route="ads"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 11v2a1 1 0 0 0 1 1h3l5 4V6L7 10H4a1 1 0 0 0-1 1Z"/><path d="M16 9a3 3 0 0 1 0 6"/></svg>Ads</div>
+    <div class="navItem" data-route="setup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1l2-1.5-2-3.4-2.3 1a7 7 0 0 0-1.7-1l-.3-2.6h-4l-.3 2.6a7 7 0 0 0-1.7 1l-2.3-1-2 3.4 2 1.5a7 7 0 0 0 0 2l-2 1.5 2 3.4 2.3-1a7 7 0 0 0 1.7 1l.3 2.6h4l.3-2.6a7 7 0 0 0 1.7-1l2.3 1 2-3.4-2-1.5a7 7 0 0 0 .1-1Z"/></svg>Setup</div>
+  </div>
+
+  <!-- CONTENT -->
+  <div class="content">
+
+    <!-- ===== ADS HUB ===== -->
+    <div class="pad screen" id="screen-hub">
+      <h1>Ads</h1>
+      <p class="sub">Activate your segments as audiences on ad platforms. Audiences stay in sync with segment membership.</p>
+      <div class="cardGrid">
+        <div class="pcard live" onclick="go('list')">
+          <div class="rowBetween" style="margin-bottom:12px;">
+            <svg class="liIcon" viewBox="0 0 24 24" fill="#2A6EFF"><path d="M20.4 0H3.6A3.6 3.6 0 0 0 0 3.6v16.8A3.6 3.6 0 0 0 3.6 24h16.8a3.6 3.6 0 0 0 3.6-3.6V3.6A3.6 3.6 0 0 0 20.4 0ZM7.2 20.4H3.6V9h3.6v11.4ZM5.4 7.4A2.1 2.1 0 1 1 5.4 3.2a2.1 2.1 0 0 1 0 4.2Zm15 13H16.8v-5.6c0-1.3 0-3-1.9-3s-2.1 1.4-2.1 2.9v5.7H9.2V9h3.4v1.6h.1a3.8 3.8 0 0 1 3.4-1.9c3.6 0 4.3 2.4 4.3 5.5v6.2Z"/></svg>
+            <span class="pill active">● Active</span>
+          </div>
+          <p class="pcardTitle">LinkedIn matched audience</p>
+          <p class="pcardDesc">Sync segments as company matched audiences that stay in step with membership.</p>
+          <div class="pcardLink">4 active audiences →</div>
+        </div>
+        <div class="pcard soon">
+          <div class="rowBetween" style="margin-bottom:12px;">
+            <svg class="liIcon" viewBox="0 0 24 24"><path fill="#cbd2dc" d="M12 11v2.8h4a4 4 0 1 1-1-4.4l2.1-2A7 7 0 1 0 19 12c0-.5 0-.7-.1-1H12Z"/></svg>
+            <span class="pill soon">Coming soon</span>
+          </div>
+          <p class="pcardTitle">Google customer match</p>
+          <p class="pcardDesc">Sync segments to Google Ads customer match audiences.</p>
+        </div>
+        <div class="pcard soon">
+          <div class="rowBetween" style="margin-bottom:12px;">
+            <svg class="liIcon" viewBox="0 0 24 24"><path fill="#cbd2dc" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm4 7c-1.2 0-2 1-2.6 2-.6-1-1.4-2-2.6-2-1.7 0-3 1.6-3 3.6s1.1 3.4 2.6 3.4c1 0 1.6-.6 2-1.2.4.6 1 1.2 2 1.2 1.5 0 2.6-1.4 2.6-3.4S17.7 9 16 9Z"/></svg>
+            <span class="pill soon">Coming soon</span>
+          </div>
+          <p class="pcardTitle">Meta custom audiences</p>
+          <p class="pcardDesc">Sync segments to Meta custom ad audiences.</p>
+        </div>
+      </div>
+      <div class="foot"><svg class="liIcon" style="width:14px;height:14px" viewBox="0 0 24 24" fill="none" stroke="#98A2B3" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1"/></svg><span>All ad platforms sync through LeadChain. You'll connect each platform the first time you activate a segment.</span></div>
+    </div>
+
+    <!-- ===== LINKEDIN ACTIVATION LIST ===== -->
+    <div class="pad screen hidden" id="screen-list">
+      <div class="crumb"><span class="crumbLink" onclick="go('hub')">Ads</span> / <b>LinkedIn matched audience</b></div>
+      <div class="rowBetween">
+        <h1>LinkedIn activation</h1>
+        <button class="btn ghost" onclick="openPush()">+ Push a segment</button>
+      </div>
+      <p class="sub">Segments synced as LinkedIn company matched audiences via LeadChain. Audiences stay in sync with segment membership.</p>
+      <div class="kpi">
+        <div class="kpiTile"><div class="kpiLabel">Active audiences</div><div class="kpiVal">4</div></div>
+        <div class="kpiTile"><div class="kpiLabel">Accounts synced</div><div class="kpiVal">2,184</div></div>
+        <div class="kpiTile"><div class="kpiLabel">Avg match rate</div><div class="kpiVal">93%</div></div>
+        <div class="kpiTile"><div class="kpiLabel">Needs attention</div><div class="kpiVal attn">1</div></div>
+      </div>
+      <div id="audList"></div>
+      <div class="foot"><svg class="liIcon" style="width:14px;height:14px" viewBox="0 0 24 24" fill="none" stroke="#98A2B3" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Sync runs on a scheduled (nightly) cycle — membership changes appear in LinkedIn within hours, not instantly.</span></div>
+    </div>
+
+    <!-- ===== DETAIL ===== -->
+    <div class="pad screen hidden" id="screen-detail">
+      <div class="crumb"><span class="crumbLink" onclick="go('list')">LinkedIn activation</span> / <b>Enterprise SaaS — Tier 1 ICP</b></div>
+      <div class="rowBetween" style="margin-bottom:16px;">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <svg class="liIcon" viewBox="0 0 24 24" fill="#2A6EFF"><path d="M20.4 0H3.6A3.6 3.6 0 0 0 0 3.6v16.8A3.6 3.6 0 0 0 3.6 24h16.8a3.6 3.6 0 0 0 3.6-3.6V3.6A3.6 3.6 0 0 0 20.4 0ZM7.2 20.4H3.6V9h3.6v11.4ZM5.4 7.4A2.1 2.1 0 1 1 5.4 3.2a2.1 2.1 0 0 1 0 4.2Zm15 13H16.8v-5.6c0-1.3 0-3-1.9-3s-2.1 1.4-2.1 2.9v5.7H9.2V9h3.4v1.6h.1a3.8 3.8 0 0 1 3.4-1.9c3.6 0 4.3 2.4 4.3 5.5v6.2Z"/></svg>
+          <div><div style="font-size:16px;font-weight:500;">Enterprise SaaS — Tier 1 ICP</div><div style="font-size:12px;color:var(--grey);">Company list · 842 accounts</div></div>
+        </div>
+        <span class="pill active">● Active</span>
+      </div>
+      <div style="display:flex;gap:8px;margin-bottom:8px;">
+        <button class="btn sm">Re-sync now</button>
+        <button class="btn sm" onclick="showEditFlow()">Edit segment</button>
+        <button class="btn sm">Pause sync</button>
+        <button class="btn sm">Remove audience</button>
+      </div>
+      <div id="editFlowBanner" style="display:none;background:var(--amberBg);border:1px solid var(--amberBorder);border-radius:8px;padding:9px 13px;font-size:12px;color:var(--amber);margin-bottom:12px;display:none;">
+        <b>Edit-while-live:</b> Sync is paused while you edit the segment. Reactivate sync when done to resume. <button class="btn sm" style="margin-left:8px;border-color:var(--amberBorder);color:var(--amber);" onclick="document.getElementById('editFlowBanner').style.display='none'">Reactivate sync</button>
+      </div>
+      <div class="iframe">
+        <div class="iframeBar">LeadChain audience · embedded</div>
+        <div style="padding:18px 20px;">
+          <div class="kpi" style="margin:0 0 14px;">
+            <div class="kpiTile"><div class="kpiLabel">Matched</div><div class="kpiVal">802</div></div>
+            <div class="kpiTile"><div class="kpiLabel">Match rate</div><div class="kpiVal">95%</div></div>
+            <div class="kpiTile"><div class="kpiLabel">Last sync</div><div class="kpiVal" style="font-size:14px;">2h ago</div></div>
+          </div>
+          <p class="sub" style="margin:0;">Source: Zoho CRM · Accounts (this segment) → LinkedIn matched audience (Company). Sync schedule: nightly. Audience stays in sync with segment membership.</p>
+        </div>
+      </div>
+      <div class="foot"><svg class="liIcon" style="width:14px;height:14px" viewBox="0 0 24 24" fill="none" stroke="#98A2B3" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1"/></svg><span>Actions run via LeadChain's API where available; otherwise the embedded view opens for inline editing. No per-person engagement data is returned by LinkedIn in this version.</span></div>
+    </div>
+
+    <!-- ===== SEGMENT DETAIL (tab demo) ===== -->
+    <div class="pad screen hidden" id="screen-segment">
+      <div class="crumb"><span class="crumbLink" onclick="go('hub')">Segments</span> / <b>Enterprise SaaS — Tier 1 ICP</b></div>
+      <h1 style="margin-bottom:14px;">Enterprise SaaS — Tier 1 ICP</h1>
+      <div class="tabbar">
+        <div class="tab">Home</div><div class="tab">Accounts</div><div class="tab">Contacts</div>
+        <div class="tab">Distribution</div><div class="tab">Voice of Customer</div><div class="tab">ICP</div>
+        <div class="tab active">Ads</div>
+      </div>
+
+      <div class="switcher">
+        <span style="font-size:12px;color:var(--grey);align-self:center;margin-right:4px;">Preview state:</span>
+        <button class="btn sm active" id="stBtnFilled" onclick="segState('filled')">Has activations</button>
+        <button class="btn sm" id="stBtnEmpty" onclick="segState('empty')">Never pushed</button>
+      </div>
+
+      <!-- filled -->
+      <div class="panel" id="segFilled">
+        <div class="panelHead rowBetween">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <svg class="liIcon" style="width:16px;height:16px" viewBox="0 0 24 24" fill="none" stroke="#6E7B8C" stroke-width="1.7"><path d="M3 11v2a1 1 0 0 0 1 1h3l5 4V6L7 10H4a1 1 0 0 0-1 1Z"/><path d="M16 9a3 3 0 0 1 0 6"/></svg>
+            Ad activation <span style="font-size:12px;color:var(--grey);">· 2 audiences</span>
+          </div>
+          <button class="btn sm" onclick="openPushFromSegment()">+ Push to ads</button>
+        </div>
+        <div class="sarow">
+          <svg class="liIcon" viewBox="0 0 24 24" fill="#2A6EFF"><path d="M20.4 0H3.6A3.6 3.6 0 0 0 0 3.6v16.8A3.6 3.6 0 0 0 3.6 24h16.8a3.6 3.6 0 0 0 3.6-3.6V3.6A3.6 3.6 0 0 0 20.4 0ZM7.2 20.4H3.6V9h3.6v11.4ZM5.4 7.4A2.1 2.1 0 1 1 5.4 3.2a2.1 2.1 0 0 1 0 4.2Zm15 13H16.8v-5.6c0-1.3 0-3-1.9-3s-2.1 1.4-2.1 2.9v5.7H9.2V9h3.4v1.6h.1a3.8 3.8 0 0 1 3.4-1.9c3.6 0 4.3 2.4 4.3 5.5v6.2Z"/></svg>
+          <div class="arowMain"><div style="font-size:13px;font-weight:500;">LinkedIn · NA ad account</div><div style="font-size:11px;color:var(--grey);">800 matched · 95% · last sync 2h ago</div></div>
+          <span class="pill active">● Active</span>
+        </div>
+        <div class="sarow">
+          <svg class="liIcon" viewBox="0 0 24 24" fill="#2A6EFF"><path d="M20.4 0H3.6A3.6 3.6 0 0 0 0 3.6v16.8A3.6 3.6 0 0 0 3.6 24h16.8a3.6 3.6 0 0 0 3.6-3.6V3.6A3.6 3.6 0 0 0 20.4 0ZM7.2 20.4H3.6V9h3.6v11.4ZM5.4 7.4A2.1 2.1 0 1 1 5.4 3.2a2.1 2.1 0 0 1 0 4.2Zm15 13H16.8v-5.6c0-1.3 0-3-1.9-3s-2.1 1.4-2.1 2.9v5.7H9.2V9h3.4v1.6h.1a3.8 3.8 0 0 1 3.4-1.9c3.6 0 4.3 2.4 4.3 5.5v6.2Z"/></svg>
+          <div class="arowMain"><div style="font-size:13px;font-weight:500;">LinkedIn · EMEA ad account</div><div style="font-size:11px;color:var(--grey);">building first sync · 24–48h</div></div>
+          <span class="pill pending">◷ Pending</span>
+        </div>
+        <div style="padding:11px 16px;border-top:1px solid var(--line);"><span class="crumbLink" style="font-size:12px;" onclick="go('list')">Manage in Ads →</span></div>
+      </div>
+
+      <!-- empty -->
+      <div class="panel hidden" id="segEmpty">
+        <div class="panelHead">
+          <svg class="liIcon" style="width:16px;height:16px" viewBox="0 0 24 24" fill="none" stroke="#6E7B8C" stroke-width="1.7"><path d="M3 11v2a1 1 0 0 0 1 1h3l5 4V6L7 10H4a1 1 0 0 0-1 1Z"/><path d="M16 9a3 3 0 0 1 0 6"/></svg>
+          Ad activation
+        </div>
+        <div class="panelEmpty">
+          <svg style="width:30px;height:30px;color:#cbd2dc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1"/></svg>
+          <p style="font-size:13px;color:var(--grey);margin:10px 0 4px;">This segment hasn't been activated on any ad platform.</p>
+          <p style="font-size:12px;color:var(--grey);margin:0 0 16px;">Push its accounts to LinkedIn as a matched audience that stays in sync.</p>
+          <button class="btn ghost" onclick="openPushFromSegment()">+ Push to ads</button>
+        </div>
+      </div>
+
+      <div class="toggleNote"><svg class="liIcon" style="width:13px;height:13px" viewBox="0 0 24 24" fill="none" stroke="#98A2B3" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1"/></svg><span>Same segment, two LinkedIn ad accounts (NA + EMEA) = two chains. This is why a segment shows an activation <b>list</b>, not a single audience.</span></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ===== PUSH MODAL ===== -->
+<div class="overlay" id="pushOverlay">
+  <div class="modal">
+    <div class="modalHead">
+      <svg class="liIcon" viewBox="0 0 24 24" fill="#2A6EFF"><path d="M20.4 0H3.6A3.6 3.6 0 0 0 0 3.6v16.8A3.6 3.6 0 0 0 3.6 24h16.8a3.6 3.6 0 0 0 3.6-3.6V3.6A3.6 3.6 0 0 0 20.4 0ZM7.2 20.4H3.6V9h3.6v11.4ZM5.4 7.4A2.1 2.1 0 1 1 5.4 3.2a2.1 2.1 0 0 1 0 4.2Zm15 13H16.8v-5.6c0-1.3 0-3-1.9-3s-2.1 1.4-2.1 2.9v5.7H9.2V9h3.4v1.6h.1a3.8 3.8 0 0 1 3.4-1.9c3.6 0 4.3 2.4 4.3 5.5v6.2Z"/></svg>
+      Push to LinkedIn matched audience
+      <span class="x" onclick="closePush()">×</span>
+    </div>
+    <div class="modalBody" id="modalBody"></div>
+    <div class="modalFoot" id="modalFoot"></div>
+  </div>
+</div>
+
+<script>
+/* ---------- routing ---------- */
+function go(screen){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.add('hidden'));
+  document.getElementById('screen-'+screen).classList.remove('hidden');
+  window.scrollTo(0,0);
+}
+document.querySelectorAll('.navItem').forEach(n=>{
+  n.addEventListener('click',()=>{
+    document.querySelectorAll('.navItem').forEach(x=>x.classList.remove('active'));
+    n.classList.add('active');
+    const r=n.dataset.route;
+    if(r==='ads') go('hub');
+    else if(r==='segments') go('segment');
+    else go('hub'); // other sections not part of this preview
+  });
+});
+
+/* ---------- audience list data ---------- */
+const audiences=[
+  {seg:"Enterprise SaaS — Tier 1 ICP",type:"Company",accts:842,match:"802 matched · 95%",sub:"Last sync 2h ago · +14 / −3 accounts",state:"active",label:"● Active",click:"go('detail')",enrichNote:"Enrichment added 18 accounts — updates on next sync"},
+  {seg:"Open opportunities — Q3 push",type:"Company",accts:506,match:"471 matched · 93%",sub:"Last sync 2h ago · +2 accounts",state:"active",label:"● Active",click:"go('detail')"},
+  {seg:"High-intent — web + intent signals",type:"Company",accts:638,match:"building…",sub:"First sync in progress · 24–48h",state:"pending",label:"◷ Pending",click:"go('detail')"},
+  {seg:"Strategic named accounts",type:"Company",accts:58,match:"—",sub:"Below LinkedIn's 300-account minimum",state:"error",label:"⚠ Needs attention",click:"openPushSmall()"},
+  {seg:"Renewals — APAC",type:"Company",accts:312,match:"298 matched · 96%",sub:"Segment deleted · audience frozen at last sync",state:"inactive",label:"⏸ Inactive",click:"go('detail')"},
+  {seg:"EMEA Expansion — Q4",type:"Company",accts:520,match:"—",sub:"Next sync: Mon 2:00 AM · paused for editing",state:"scheduled",label:"◔ Scheduled",click:"go('detail')"}
+];
+const li='<svg class="liIcon" viewBox="0 0 24 24" fill="#2A6EFF"><path d="M20.4 0H3.6A3.6 3.6 0 0 0 0 3.6v16.8A3.6 3.6 0 0 0 3.6 24h16.8a3.6 3.6 0 0 0 3.6-3.6V3.6A3.6 3.6 0 0 0 20.4 0ZM7.2 20.4H3.6V9h3.6v11.4ZM5.4 7.4A2.1 2.1 0 1 1 5.4 3.2a2.1 2.1 0 0 1 0 4.2Zm15 13H16.8v-5.6c0-1.3 0-3-1.9-3s-2.1 1.4-2.1 2.9v5.7H9.2V9h3.4v1.6h.1a3.8 3.8 0 0 1 3.4-1.9c3.6 0 4.3 2.4 4.3 5.5v6.2Z"/></svg>';
+document.getElementById('audList').innerHTML=audiences.map(a=>`
+  <div class="arow ${a.state==='error'?'err':''}" onclick="${a.click}">
+    ${li}
+    <div class="arowMain"><div class="arowTitle">${a.seg}</div><div class="arowSub">${a.type} list · ${a.accts} accounts · ${a.sub}</div>${a.enrichNote?`<div style="font-size:11px;color:#1E7A60;margin-top:3px;display:flex;align-items:center;gap:4px;">✦ ${a.enrichNote}</div>`:''}</div>
+    <div class="arowMatch">${a.match}</div>
+    <span class="pill ${a.state}">${a.label}</span>
+    <span class="chev">›</span>
+  </div>`).join('');
+
+/* ---------- segment state toggle ---------- */
+function segState(s){
+  document.getElementById('segFilled').classList.toggle('hidden',s!=='filled');
+  document.getElementById('segEmpty').classList.toggle('hidden',s!=='empty');
+  document.getElementById('stBtnFilled').classList.toggle('active',s==='filled');
+  document.getElementById('stBtnEmpty').classList.toggle('active',s==='empty');
+}
+
+/* ---------- push modal state machine ---------- */
+const segOptions=[
+  {name:"Enterprise SaaS — Tier 1 ICP",  accounts:842, enriched:812, missing:30,  rate:95, projected:800, gate1:true,  gate2:true},
+  {name:"Mid-market — net-new prospects", accounts:402, enriched:163, missing:71,  rate:62, projected:249, gate1:true,  gate2:false},
+  {name:"Strategic named accounts",       accounts:58,  enriched:40,  missing:9,   rate:0,  projected:0,   gate1:false, gate2:false},
+  {name:"Open opportunities — Q3 push",   accounts:506, enriched:490, missing:16,  rate:93, projected:471, gate1:true,  gate2:true},
+  {name:"EMEA Expansion — Q4",            accounts:520, enriched:505, missing:15,  rate:97, projected:504, gate1:true,  gate2:true},
+];
+let pushSeg = segOptions[0];
+let lcConnected = false; // simulates whether LeadChain is already connected
+let selectedAdAccount = '';
+let entryFromSegment = false; // true when opened from segment detail tab
+
+function openPush(){
+  entryFromSegment = false;
+  pushSeg = segOptions[0];
+  document.getElementById('pushOverlay').classList.add('show');
+  renderStep('select');
+}
+function openPushFromSegment(){
+  entryFromSegment = true;
+  pushSeg = segOptions[0]; // pre-selected from segment context
+  document.getElementById('pushOverlay').classList.add('show');
+  renderStep('configure');
+}
+function openPushSmall(){
+  entryFromSegment = false;
+  pushSeg = segOptions[2];
+  document.getElementById('pushOverlay').classList.add('show');
+  renderStep('select');
+}
+function closePush(){ document.getElementById('pushOverlay').classList.remove('show'); }
+
+function updateModalTitle(step){
+  const titles = {
+    select:'Push to LinkedIn matched audience',
+    configure:'Configure LinkedIn audience',
+    checkready:'Run match check',
+    checkresult:'Match check results',
+    done:'Audience created'
+  };
+  document.querySelector('.modalHead').childNodes[2].textContent = ' '+(titles[step]||'Push to LinkedIn matched audience');
+}
+
+function renderStep(step){
+  const b=document.getElementById('modalBody'), f=document.getElementById('modalFoot'), s=pushSeg;
+  updateModalTitle(step);
+
+  /* ── STEP 1: Select segment (skipped if from segment detail) ── */
+  if(step==='select'){
+    const opts = segOptions.map((sg,i)=>`<option value="${i}">${sg.name} · ${sg.accounts} accounts</option>`).join('');
+    b.innerHTML=`
+      <p style="font-size:13px;color:var(--grey);margin:0 0 16px;line-height:1.5;">Select a segment to activate as a LinkedIn Company Matched Audience. The segment's accounts will be pushed and kept in sync.</p>
+      <div style="margin-bottom:6px;font-size:12px;font-weight:600;color:var(--ink);">Segment</div>
+      <select id="segPicker" onchange="onSegPick(this.value)" style="width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:8px;font-size:13px;background:#fff;cursor:pointer;">
+        ${opts}
+      </select>
+      <div id="segSummary" style="margin-top:12px;background:var(--bg);border-radius:8px;padding:11px 14px;font-size:12px;color:var(--grey);line-height:1.8;">
+        <div style="display:flex;justify-content:space-between;"><span>Accounts in segment</span><span style="color:var(--ink);font-weight:600;">${s.accounts}</span></div>
+        <div style="display:flex;justify-content:space-between;"><span>Segment type</span><span style="color:var(--ink);">Dynamic</span></div>
+      </div>`;
+    f.innerHTML=`<button class="btn" onclick="closePush()">Cancel</button><button class="btn primary" onclick="renderStep('configure')">Continue →</button>`;
+  }
+
+  /* ── STEP 2: Configure (LeadChain + field mapping) ── */
+  else if(step==='configure'){
+    const connectBlock = !lcConnected ? `
+      <div class="banner" style="margin-bottom:14px;">
+        <b>First time?</b> Authenticate with your Zoho account to link your LinkedIn ad account — you won't need to leave ABM. This is a one-time step.
+      </div>` : '';
+    const adAccountBlock = lcConnected
+      ? `<div style="margin-top:12px;">
+           <div style="font-size:11px;color:var(--grey);margin-bottom:5px;">LinkedIn ad account</div>
+           <div class="field" style="color:var(--ink);">NA ad account (org-12345) ✓</div>
+         </div>`
+      : `<div style="margin-top:12px;">
+           <div style="font-size:11px;color:var(--grey);margin-bottom:5px;">LinkedIn ad account</div>
+           <div class="field selectField" id="adAcctField" onclick="pickAdAccount()" style="cursor:pointer;">
+             <span id="adAcctLabel" style="color:var(--grey);">Select ad account…</span><span>▾</span>
+           </div>
+         </div>`;
+    const enrichColor = s.missing > 50 ? 'var(--red)' : s.missing > 20 ? 'var(--amber)' : 'var(--green)';
+    const enrichNudge = s.missing > 0
+      ? `<div style="margin-top:8px;background:var(--blueBg);border-radius:7px;padding:9px 12px;font-size:12px;color:#1F4FB0;line-height:1.6;">
+           <b>${s.missing} accounts</b> are missing a LinkedIn Page URL — we've started enriching them in the background. The audience will be created with current coverage and improve automatically as enrichment completes. You'll get an in-app notification with the result.
+         </div>`
+      : '';
+    b.innerHTML=`
+      ${connectBlock}
+      <div class="iframe">
+        <div class="iframeBar">LeadChain · configure audience</div>
+        <div style="padding:16px 18px;">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:4px;">
+            <div style="flex:1;">
+              <div style="font-size:11px;color:var(--grey);margin-bottom:5px;">Source</div>
+              <div class="field">Zoho CRM · Accounts</div>
+            </div>
+            <span style="color:var(--grey);font-size:18px;margin-top:14px;">→</span>
+            <div style="flex:1;">
+              <div style="font-size:11px;color:var(--grey);margin-bottom:5px;">Destination</div>
+              <div class="field">LinkedIn · Company Matched Audience</div>
+            </div>
+          </div>
+          <div style="margin-top:10px;">
+            <div style="font-size:11px;color:var(--grey);margin-bottom:5px;">Segment (source filter)</div>
+            <div class="field" style="color:var(--ink);font-weight:500;">${s.name}</div>
+          </div>
+          ${adAccountBlock}
+          <div style="margin-top:10px;">
+            <div style="font-size:11px;color:var(--grey);margin-bottom:5px;">Audience name</div>
+            <div class="field" style="color:var(--ink);" contenteditable="true">${s.name} — LinkedIn</div>
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-top:14px;">
+        <div style="font-size:12px;font-weight:600;color:var(--ink);margin-bottom:8px;">Field mapping <span style="font-weight:400;color:var(--grey);font-size:11px;">(auto-configured by ABM)</span></div>
+        <div style="border:1px solid var(--line);border-radius:8px;overflow:hidden;font-size:12px;">
+          <div style="display:grid;grid-template-columns:1fr 24px 1fr;gap:8px;padding:9px 12px;border-bottom:1px solid var(--line2);background:var(--bg);">
+            <span style="color:var(--grey);font-weight:600;">LinkedIn field</span><span></span><span style="color:var(--grey);font-weight:600;">CRM field</span>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 24px 1fr;gap:8px;padding:9px 12px;border-bottom:1px solid var(--line2);">
+            <span>Company Name</span><span style="color:var(--grey);">←</span><span style="color:var(--ink);">Account Name</span>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 24px 1fr;gap:8px;padding:9px 12px;border-bottom:1px solid var(--line2);">
+            <span>Website Domain</span><span style="color:var(--grey);">←</span><span style="color:var(--ink);">Website</span>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 24px 1fr auto;gap:8px;padding:9px 12px;align-items:center;">
+            <span>LinkedIn Page URL</span><span style="color:var(--grey);">←</span><span style="color:var(--ink);">Enriched field</span>
+            <span style="color:${enrichColor};font-size:11px;text-align:right;">${s.enriched} / ${s.accounts}</span>
+          </div>
+        </div>
+        ${enrichNudge}
+      </div>`;
+
+    const backBtn = entryFromSegment ? '' : `<button class="btn" onclick="renderStep('select')">← Back</button>`;
+    const nextLabel = lcConnected ? 'Check match →' : 'Authorise &amp; check match →';
+    f.innerHTML=`${backBtn}<button class="btn" onclick="closePush()">Cancel</button><button class="btn primary" onclick="authorizeAndCheck()">${nextLabel}</button>`;
+  }
+
+  /* ── STEP 3a: Checking (loading state) ── */
+  else if(step==='checking'){
+    b.innerHTML=`
+      <div style="text-align:center;padding:32px 0;">
+        <div style="font-size:28px;margin-bottom:14px;">⏳</div>
+        <div style="font-size:14px;font-weight:500;color:var(--ink);">Checking match with LinkedIn…</div>
+        <p style="font-size:12px;color:var(--grey);margin-top:6px;">Sending segment data to LeadChain and querying LinkedIn's matching engine.</p>
+      </div>`;
+    f.innerHTML=`<button class="btn" onclick="closePush()">Cancel</button>`;
+    setTimeout(()=>renderStep('checkresult'), 1800);
+  }
+
+  /* ── STEP 3b: Match check results ── */
+  else if(step==='checkresult'){
+    let gates='';
+    if(s.gate1){
+      gates+=`<div class="gate ok">✓ <span><b>Gate 1 — Upload OK</b> — ${s.accounts} accounts clears LinkedIn's 300-account minimum.</span></div>`;
+    } else {
+      gates+=`<div class="gate err">⚠ <span><b>Gate 1 — Can't upload</b> — LinkedIn requires at least 300 accounts. This segment has ${s.accounts}. Combine with another segment or broaden criteria before pushing.</span></div>`;
+    }
+    if(s.gate1){
+      if(s.gate2){
+        gates+=`<div class="gate ok">✓ <span><b>Gate 2 — Will serve</b> — ~${s.projected} projected matches exceeds the 300-member serving floor.</span></div>`;
+      } else {
+        gates+=`<div class="gate warn">⚠ <span><b>Gate 2 — May not serve immediately</b> — ~${s.projected} projected matches is below the 300-member serving floor. The audience builds but won't deliver ads until it reaches 300. You can still proceed.</span></div>`;
+      }
+    }
+    const enrichColor = s.missing > 50 ? 'var(--red)' : s.missing > 20 ? 'var(--amber)' : 'var(--green)';
+    b.innerHTML=`
+      <div class="checkCards">
+        <div class="ccard hl"><div class="ccLabel">Accounts in segment</div><div class="ccVal">${s.accounts}</div></div>
+        <div class="ccard ${s.gate2?'':'warn'}"><div class="ccLabel">Projected match (~${s.rate}%)</div><div class="ccVal">${s.gate1?'~'+s.projected:'—'}</div></div>
+      </div>
+      ${gates}
+      <div class="qual">
+        <div style="font-size:12px;color:var(--grey);margin-bottom:7px;font-weight:600;">Match quality breakdown</div>
+        <div class="qrow"><span>LinkedIn Page URL enriched</span><span style="color:${enrichColor};font-weight:500;">${s.enriched} / ${s.accounts}</span></div>
+        <div class="qrow"><span style="color:var(--grey);">Missing Page URL &amp; domain</span><span style="color:${s.missing>50?'var(--red)':'var(--grey)'};">${s.missing}</span></div>
+        ${s.missing>0?`<p style="font-size:11px;color:var(--grey2);margin:8px 0 0;line-height:1.5;">⏳ Background enrichment is in progress for the ${s.missing} accounts missing a Page URL. Your audience will improve automatically — you'll get an in-app notification when it completes.</p>`:''}
+      </div>`;
+    if(s.gate1 && s.gate2){
+      f.innerHTML=`<button class="btn" onclick="renderStep('configure')">← Back</button><button class="btn primary" onclick="renderStep('done')">Create audience</button>`;
+    } else if(s.gate1 && !s.gate2){
+      f.innerHTML=`<button class="btn" onclick="renderStep('configure')">← Back</button><button class="btn primary" onclick="renderStep('done')">Create anyway</button>`;
+    } else {
+      f.innerHTML=`<button class="btn" onclick="renderStep('configure')">← Back</button><button class="btn" onclick="toast('Segment picker opened')">Combine segments</button><button class="btn" onclick="closePush()">Close</button>`;
+    }
+  }
+
+  /* ── STEP 4: Done ── */
+  else if(step==='done'){
+    b.innerHTML=`
+      <div style="text-align:center;padding:10px 0 16px;">
+        <svg style="width:44px;height:44px;color:var(--green)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><path d="M8 12.5l2.5 2.5L16 9"/></svg>
+        <div style="font-size:15px;font-weight:600;margin-top:10px;color:var(--ink);">Audience created — syncing now</div>
+        <p style="font-size:12px;color:var(--grey);margin-top:4px;">${s.name} · ${s.accounts} accounts</p>
+      </div>
+      <div style="padding:12px 14px;border:1px solid var(--line);border-radius:8px;font-size:12px;color:var(--grey);line-height:2;">
+        <div>✓ &nbsp;Chain created in LeadChain for this segment</div>
+        <div>✓ &nbsp;First sync takes 24–48h, then runs nightly</div>
+        <div>✓ &nbsp;Audience stays in sync as segment membership changes</div>
+        <div>✓ &nbsp;Deleting the segment stops sync — audience stays in LinkedIn until manually removed</div>
+      </div>
+      <div style="margin-top:12px;background:var(--blueBg);border-radius:8px;padding:11px 13px;font-size:12px;color:#1F4FB0;line-height:1.6;">
+        <b>Running a website-visit campaign?</b> Connect SalesIQ to close the attribution loop — accounts that visit your LinkedIn-tracked landing pages will be surfaced back in ABM automatically.
+        <div style="margin-top:6px;"><span style="text-decoration:underline;cursor:pointer;" onclick="toast('Opening SalesIQ setup…')">Set up SalesIQ attribution →</span></div>
+      </div>`;
+    f.innerHTML=`<button class="btn primary" onclick="closePush();go('list')">View in Ads</button>`;
+  }
+}
+
+function onSegPick(idx){
+  pushSeg = segOptions[parseInt(idx)];
+  const s = pushSeg;
+  document.getElementById('segSummary').innerHTML=`
+    <div style="display:flex;justify-content:space-between;"><span>Accounts in segment</span><span style="color:var(--ink);font-weight:600;">${s.accounts}</span></div>
+    <div style="display:flex;justify-content:space-between;"><span>Segment type</span><span style="color:var(--ink);">Dynamic</span></div>`;
+}
+
+function pickAdAccount(){
+  selectedAdAccount = 'NA ad account (org-12345)';
+  document.getElementById('adAcctLabel').textContent = selectedAdAccount;
+  document.getElementById('adAcctLabel').style.color = 'var(--ink)';
+}
+
+function authorizeAndCheck(){
+  lcConnected = true;
+  renderStep('checking');
+}
+function showEditFlow(){
+  const b=document.getElementById('editFlowBanner');
+  b.style.display='block';
+}
+function toast(msg){
+  const t=document.createElement('div');
+  t.textContent=msg;
+  t.style.cssText='position:fixed;top:18px;left:50%;transform:translateX(-50%);background:#1E9D72;color:#fff;padding:9px 16px;border-radius:8px;font-size:13px;z-index:100;box-shadow:0 4px 16px rgba(0,0,0,.2)';
+  document.body.appendChild(t);setTimeout(()=>t.remove(),2200);
+}
+
+/* demo entry buttons for the two negative pre-push states (added to list footer) */
+const extra=document.createElement('div');
+extra.style.cssText='margin-top:18px;padding:14px 16px;border:1px dashed #C4CDDA;border-radius:10px;background:#FAFBFC;';
+extra.innerHTML=`<div style="font-size:12px;color:var(--grey);margin-bottom:10px;"><b>Preview gate scenarios directly</b> (demo shortcuts):</div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+    <button class="btn sm" onclick="pushSeg=segOptions[0];document.getElementById('pushOverlay').classList.add('show');renderStep('checkresult')">Healthy (both gates pass)</button>
+    <button class="btn sm" onclick="pushSeg=segOptions[1];document.getElementById('pushOverlay').classList.add('show');renderStep('checkresult')">Low match (Gate 2 warn)</button>
+    <button class="btn sm" onclick="pushSeg=segOptions[2];document.getElementById('pushOverlay').classList.add('show');renderStep('checkresult')">Under 300 (Gate 1 block)</button>
+  </div>`;
+document.getElementById('screen-list').appendChild(extra);
+</script>
+</body>
+</html>
